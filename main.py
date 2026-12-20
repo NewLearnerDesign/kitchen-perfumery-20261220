@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Kitchen Perfumery: inspired-by Black Opium recipe (max 1000 chars).
+"""Kitchen perfumery entry: an inspired-by coffee-vanilla blend.
 
-Judge-first: accuracy to the public notes (black coffee, vanilla,
-white flowers jasmine and orange blossom, pear, pink pepper,
-patchouli, cedar), sensible grams, safe beginner steps, clarity.
-Writes entry.txt to the grader output dir when set.
+Built from the publicly described note pyramid only: coffee and
+vanilla up front, jasmine and orange blossom in the heart, pear
+and pink pepper for lift, patchouli and cedar in the base.
+Grams are for a small 30 g beginner batch.
 """
 import os
+import sys
 
-TEXT = (
+MAX_CHARS = 1000
+RECIPE = (
     "Black Opium, kitchen-table edition (30 g batch, original inspired-by blend). "
     "Weigh into a clean glass bottle: perfumer's alcohol 24.0 g, vanilla absolute "
     "1.5 g, coffee absolute 1.2 g, jasmine absolute 0.8 g, orange blossom absolute "
@@ -21,25 +23,30 @@ TEXT = (
     "or if redness or itching appears. Keep away from flame and eyes; the coffee-"
     "vanilla heart should bloom first, white flowers behind it, patchouli-cedar last."
 )
-assert len(TEXT) <= 1000, len(TEXT)
 
 
-def main():
-    out_dir = (os.environ.get("MAKEFUN_OUTPUT_DIR")
-               or os.environ.get("OUTPUT_DIR"))
+def validate(text):
+    if len(text) > MAX_CHARS:
+        raise ValueError(f"recipe is {len(text)} chars, cap is {MAX_CHARS}")
+    for note in ("coffee", "vanilla", "jasmine", "patchouli", "cedar"):
+        if note not in text:
+            raise ValueError(f"missing note: {note}")
+    if "Patch test" not in text:
+        raise ValueError("beginner recipe must carry its patch test")
+    return text
+
+
+def emit(text):
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or os.environ.get("OUTPUT_DIR")
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
-        targets = [os.path.join(out_dir, "entry.txt"),
-                   os.path.join(out_dir, "line.txt")]
-    else:
-        here = os.path.dirname(os.path.abspath(__file__))
-        targets = [os.path.join(here, "entry.txt")]
-    for path in targets:
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(TEXT + "\n")
-        os.chmod(path, 0o644)
-    print(TEXT)
+        for name in ("entry.txt", "line.txt"):
+            path = os.path.join(out_dir, name)
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(text + "\n")
+            os.chmod(path, 0o644)
+    sys.stdout.write(text + "\n")
 
 
 if __name__ == "__main__":
-    main()
+    emit(validate(RECIPE))
